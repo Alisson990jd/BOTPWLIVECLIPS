@@ -1,17 +1,28 @@
 name: Download and Run gcloud.py
 
 on:
-  workflow_dispatch:  # Permite executar manualmente
-  push:
-    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: 'URL do vídeo (Kick/Twitch)'
+        required: true
+        type: string
+      password:
+        description: 'Senha de autorização'
+        required: true
+        type: string
 
 jobs:
   download-and-run:
     runs-on: ubuntu-latest
     
     steps:
-    - name: Checkout repository
-      uses: actions/checkout@v4
+    - name: Validate password
+      run: |
+        if [ "${{ github.event.inputs.password }}" != "${{ secrets.SENHA }}" ]; then
+          echo "Senha incorreta!"
+          exit 1
+        fi
     
     - name: Set up Python
       uses: actions/setup-python@v5
@@ -28,10 +39,17 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y ffmpeg
     
+    - name: Download gcloud.py from private repository
+      run: |
+        curl -H "Authorization: token ${{ secrets.TOKEN }}" \
+             -H "Accept: application/vnd.github.v3.raw" \
+             -o gcloud.py \
+             -L ${{ secrets.GCLOUD_REPO_URL }}
+    
     - name: Make script executable
       run: |
         chmod +x gcloud.py
     
     - name: Run gcloud.py
       run: |
-        python gcloud.py -3 https://kick.com/coringa/videos/595f3d28-33ba-4751-a7a3-b608fdef7979
+        python gcloud.py -3 "${{ github.event.inputs.video_url }}"
